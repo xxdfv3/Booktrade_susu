@@ -1,7 +1,7 @@
-import mongoengine
 import os
 from dotenv import load_dotenv
 from pathlib import Path
+from pymongo import MongoClient
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -29,7 +29,6 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
 
-    'django_mongoengine',
     'store'
 ]
 
@@ -64,18 +63,14 @@ WSGI_APPLICATION = 'bookstore.wsgi.application'
 
 load_dotenv()
 
-MONGODB_DB = os.getenv('MONGODB_DB')
-MONGODB_URI = os.getenv('MONGODB_URI')
+MONGODB_DB = os.getenv('MONGODB_DB', 'bookstore_db')
+MONGODB_URI = os.getenv('MONGODB_URI', 'mongodb://localhost:27017/')
+
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django_mongoengine.mongo_backend',
-        'NAME': MONGODB_DB,
-    }
-}
+DATABASES = {}
 
 
 # Password validation
@@ -114,4 +109,6 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 
-mongoengine.connect(db=MONGODB_DB, host=MONGODB_URI)
+# MongoDB connection
+client = MongoClient(MONGODB_URI)
+db = client[MONGODB_DB]

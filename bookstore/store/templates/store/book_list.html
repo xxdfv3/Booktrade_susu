@@ -1,0 +1,88 @@
+{% extends 'store/base.html' %}
+
+{% block title %}Каталог книг{% endblock %}
+
+{% block content %}
+    <h2>📖 Каталог книг</h2>
+    
+    <div class="pagination-controls">
+        <label for="page_size">Элементов на странице:</label>
+        <select id="page_size" onchange="changePageSize()">
+            <option value="3" {% if page_size == 3 %}selected{% endif %}>3</option>
+            <option value="5" {% if page_size == 5 %}selected{% endif %}>5</option>
+            <option value="10" {% if page_size == 10 %}selected{% endif %}>10</option>
+            <option value="20" {% if page_size == 20 %}selected{% endif %}>20</option>
+        </select>
+        
+        <span>Всего книг: {{ paginator.count }}</span>
+    </div>
+    
+    {% if page_obj %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Название</th>
+                    <th>Автор</th>
+                    <th>Цена</th>
+                    <th>ISBN</th>
+                    <th>В наличии</th>
+                    <th>Теги</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for book in page_obj %}
+                <tr>
+                    <td><strong>{{ book.title }}</strong></td>
+                    <td>{{ book.author.name }}</td>
+                    <td>{{ book.price }} ₽</td>
+                    <td>{{ book.isbn|default:"—" }}</td>
+                    <td>
+                        <span class="stock-status {% if book.in_stock %}in-stock{% else %}out-of-stock{% endif %}">
+                            {% if book.in_stock %}✓ В наличии{% else %}✗ Нет{% endif %}
+                        </span>
+                    </td>
+                    <td>
+                        {% for tag in book.tags %}
+                            <span class="tag">{{ tag }}</span>
+                        {% empty %}
+                            —
+                        {% endfor %}
+                    </td>
+                    <td class="actions">
+                        <a href="{% url 'book_edit' book.id %}" class="btn btn-warning">✏️ Изменить</a>
+                        <a href="{% url 'book_delete' book.id %}" class="btn btn-danger">🗑️ Удалить</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        
+        <!-- Пагинация -->
+        <div class="pagination">
+            {% if page_obj.has_previous %}
+                <a href="?page=1&page_size={{ page_size }}">&laquo; Первая</a>
+                <a href="?page={{ page_obj.previous_page_number }}&page_size={{ page_size }}">← Назад</a>
+            {% endif %}
+            
+            <span class="current">Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
+            
+            {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}&page_size={{ page_size }}">Вперёд →</a>
+                <a href="?page={{ page_obj.paginator.num_pages }}&page_size={{ page_size }}">Последняя &raquo;</a>
+            {% endif %}
+        </div>
+    {% else %}
+        <p style="text-align: center; padding: 40px; color: #666;">
+            📭 Книг пока нет. Добавьте первую книгу!
+        </p>
+    {% endif %}
+    
+    <script>
+        function changePageSize() {
+            const select = document.getElementById('page_size');
+            const pageSize = select.value;
+            window.location.href = '?page=1&page_size=' + pageSize;
+        }
+    </script>
+{% endblock %}

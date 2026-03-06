@@ -1,0 +1,87 @@
+{% extends 'store/base.html' %}
+
+{% block title %}{% if action == 'edit' %}Редактирование книги{% else %}Добавление книги{% endif %}{% endblock %}
+
+{% block content %}
+    <h2>{% if action == 'edit' %}✏️ Редактирование книги{% else %}➕ Добавить новую книгу{% endif %}</h2>
+    
+    <form method="POST" style="max-width: 600px;">
+        {% csrf_token %}
+        
+        <div class="form-group">
+            <label for="title">Название книги *</label>
+            <input type="text" id="title" name="title" required 
+                   value="{% if book %}{{ book.title }}{% endif %}" 
+                   placeholder="Введите название книги">
+        </div>
+        
+        <div class="form-group">
+            <label for="author">Автор *</label>
+            <select id="author" name="author">
+                <option value="">-- Выберите автора или создайте нового --</option>
+                {% for author in authors %}
+                    <option value="{{ author.id }}" {% if book and book.author.id == author.id %}selected{% endif %}>
+                        {{ author.name }} ({{ author.email }})
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label>Или создайте нового автора:</label>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <input type="text" name="author_name" placeholder="Имя автора" 
+                       value="{% if book %}{{ book.author.name }}{% endif %}">
+                <input type="email" name="author_email" placeholder="Email автора"
+                       value="{% if book %}{{ book.author.email }}{% endif %}">
+            </div>
+        </div>
+        
+        <div class="form-group">
+            <label for="price">Цена (₽) *</label>
+            <input type="number" id="price" name="price" step="0.01" min="0" required 
+                   value="{% if book %}{{ book.price }}{% endif %}" 
+                   placeholder="0.00">
+        </div>
+        
+        <div class="form-group">
+            <label for="isbn">ISBN</label>
+            <input type="text" id="isbn" name="isbn" 
+                   value="{% if book %}{{ book.isbn|default:'' }}{% endif %}" 
+                   placeholder="ISBN-13">
+        </div>
+        
+        <div class="form-group">
+            <label for="description">Описание</label>
+            <textarea id="description" name="description" 
+                      placeholder="Краткое описание книги">{% if book %}{{ book.description }}{% endif %}</textarea>
+        </div>
+        
+        <div class="form-group">
+            <label for="published_date">Дата публикации</label>
+            <input type="date" id="published_date" name="published_date"
+                   value="{% if book and book.published_date %}{{ book.published_date|date:'Y-m-d' }}{% endif %}">
+        </div>
+        
+        <div class="form-group">
+            <label for="tags">Теги (через запятую)</label>
+            <input type="text" id="tags" name="tags" 
+                   value="{% if book %}{{ book.tags|join:', ' }}{% endif %}" 
+                   placeholder="фантастика, детектив, бестселлер">
+        </div>
+        
+        <div class="form-group">
+            <div class="checkbox-group">
+                <input type="checkbox" id="in_stock" name="in_stock" {% if not book or book.in_stock %}checked{% endif %}>
+                <label for="in_stock" style="margin-bottom: 0;">В наличии</label>
+            </div>
+        </div>
+        
+        <div style="display: flex; gap: 15px; margin-top: 30px;">
+            <button type="submit" class="btn btn-primary">
+                {% if action == 'edit' %}💾 Сохранить изменения{% else %}➕ Добавить книгу{% endif %}
+            </button>
+            <a href="{% url 'book_list' %}" class="btn btn-secondary">↩️ Отмена</a>
+        </div>
+    </form>
+{% endblock %}
