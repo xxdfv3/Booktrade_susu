@@ -1,0 +1,30 @@
+{% extends 'store/base.html' %}
+
+{% block title %}Удаление книги{% endblock %}
+
+{% block content %}
+    <h2>🗑️ Удаление книги</h2>
+    
+    <div style="background: #fff3cd; padding: 20px; border-radius: 8px; border-left: 4px solid #ffc107; margin-bottom: 30px;">
+        <p style="font-size: 18px; margin-bottom: 15px;">
+            Вы уверены, что хотите удалить эту книгу?
+        </p>
+        
+        <div style="background: white; padding: 20px; border-radius: 8px; margin-top: 15px;">
+            <p><strong>Название:</strong> {{ book.title }}</p>
+            <p><strong>Автор:</strong> {{ book.author.name }}</p>
+            <p><strong>Цена:</strong> {{ book.price }} ₽</p>
+            {% if book.isbn %}
+                <p><strong>ISBN:</strong> {{ book.isbn }}</p>
+            {% endif %}
+        </div>
+    </div>
+    
+    <form method="POST">
+        {% csrf_token %}
+        <div style="display: flex; gap: 15px;">
+            <button type="submit" class="btn btn-danger">Да, удалить</button>
+            <a href="{% url 'book_list' %}" class="btn btn-secondary">Отмена</a>
+        </div>
+    </form>
+{% endblock %}

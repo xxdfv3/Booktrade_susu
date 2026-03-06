@@ -1,41 +1,75 @@
-from django_mongoengine import Document
-from mongoengine import (
-    StringField, DateTimeField, FloatField,
-    ListField, ReferenceField, BooleanField
-)
-import datetime
+from pymongo import MongoClient
+from bson.objectid import ObjectId
+import os
+from dotenv import load_dotenv
 
-class Author(Document):
-    name = StringField(required=True, max_length=100)
-    email = StringField(required=True, unique=True)
-    bio = StringField(max_length=500)
-    created_at = DateTimeField(default=datetime.datetime.utcnow)
+load_dotenv()
 
-    meta = {
-        'collection': 'authors',
-        'indexes': ['email', 'name'],
-        'ordering': ['-created_at']
-    }
+MONGODB_URI = os.getenv('MONGODB_URI', 'mongodb://localhost:27017/')
+MONGODB_DB = os.getenv('MONGODB_DB', 'bookstore_db')
 
-    def __str__(self):
-        return self.name
+client = MongoClient(MONGODB_URI)
+db = client[MONGODB_DB]
 
-class Book(Document):
-    title = StringField(required=True, max_length=200)
-    isbn = StringField(unique=True, sparse=True)  # sparse=True — разрешает null, но уникален если есть
-    author = ReferenceField(Author, required=True)
-    description = StringField(max_length=1000)
-    price = FloatField(required=True)
-    published_date = DateTimeField()
-    tags = ListField(StringField(max_length=50))
-    in_stock = BooleanField(default=True)
-    created_at = DateTimeField(default=datetime.datetime.utcnow)
 
-    meta = {
-        'collection': 'books',
-        'indexes': ['title', 'isbn', 'tags', '-published_date'],
-        'ordering': ['-published_date']
-    }
+class Author:
+    """Модель автора для работы с MongoDB"""
+    collection = db['authors']
+    
+    @classmethod
+    def get_all(cls):
+        return list(cls.collection.find().sort('created_at', -1))
+    
+    @classmethod
+    def get_by_id(cls, id):
+        from bson.objectid import ObjectId
+        return cls.collection.find_one({'_id': ObjectId(id)})
+    
+    @classmethod
+    def get_or_create(cls, email, defaults=None):
+        author = cls.collection.find_one({'email': email})
+        created = False
+        if not author:
+            import datetime
+            author_data = {'email': email, **defaults}
+            author_data['created_at'] = datetime.datetime.utcnow()
+            result = cls.collection.insert_one(author_data)
+            author = cls.collection.find_one({'_id': result.inserted_id})
+            created = True
+        return author, created
 
-    def __str__(self):
-        return self.title
+
+class Book:
+    """Модель книги для работы с MongoDB"""
+    collection = db['books']
+    
+    @classmethod
+    def get_all(cls):
+        return list(cls.collection.find().sort('created_at', -1))
+    
+    @classmethod
+    def get_by_id(cls, id):
+        from bson.objectid import ObjectId
+        return cls.collection.find_one({'_id': ObjectId(id)})
+    
+    @classmethod
+    def get_or_create(cls, isbn, defaults=None):
+        book = cls.collection.find_one({'isbn': isbn})
+        created = False
+        if not book:
+            import datetime
+            book_data = {'isbn': isbn, **defaults}
+            book_data['created_at'] = datetime.datetime.utcnow()
+            result = cls.collection.insert_one(book_data)
+            book = cls.collection.find_one({'_id': result.inserted_id})
+            created = True
+        return book, created
+    
+    @classmethod
+    def count(cls):
+        return cls.collection.count_documents({})
+
+
+# Для совместимости с Django views
+class MongoModel:
+    pass
